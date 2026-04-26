@@ -1,0 +1,11 @@
+.env
+data/*.db
+data/*.sqlite
+data/backups/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.DS_Store
+cookies_*.txt
+cookies_*.txt
