@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Household Budget{% endblock %}
+{% block content %}
+<h1>Dashboard — {{ year }}-{{ "%02d"|format(month) }}</h1>
+
+<div class="card">
+  <form class="row" method="get" action="/ui/dashboard">
+    <div>
+      <label for="year">Year</label>
+      <input type="number" id="year" name="year" value="{{ year }}" min="2000" max="2100">
+    </div>
+    <div>
+      <label for="month">Month</label>
+      <input type="number" id="month" name="month" value="{{ month }}" min="1" max="12">
+    </div>
+    <div>
+      <label class="nav-toggle">
+        <input type="checkbox" name="combined" value="true" {% if combined %}checked{% endif %}>
+        Combined household view
+      </label>
+    </div>
+    <div><button type="submit">Apply</button></div>
+  </form>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th class="right">Spent</th>
+      <th class="right">Target</th>
+      <th class="right">Remaining</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.category.name }}</td>
+      <td class="right">{{ r.spent_dollars }}</td>
+      <td class="right">{% if r.target_cents %}{{ r.target_dollars }}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="right">{% if r.target_cents %}{{ r.delta_dollars }}{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th>Total</th>
+      <th class="right">{{ total_spent_dollars }}</th>
+      <th class="right">{{ total_target_dollars }}</th>
+      <th class="right"></th>
+    </tr>
+  </tfoot>
+</table>
+
+<p class="muted" style="margin-top: 20px;">
+  Spent is summed from transactions in {{ year }}-{{ "%02d"|format(month) }}.
+  Negative amounts are expenses; positive are income.
+  Target rows show only when a monthly budget target is set for that category.
+  Set targets via <code>POST /api/budget-targets</code>.
+</p>
+{% endblock %}

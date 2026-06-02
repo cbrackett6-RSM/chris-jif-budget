@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Import CSV — Household Budget{% endblock %}
+{% block content %}
+<h1>Import CSV</h1>
+
+<div class="card" style="max-width: 640px;">
+  <p class="muted">
+    Required columns: <code>date</code>, <code>amount</code>.
+    Optional: <code>merchant_or_description</code>, <code>category</code>,
+    <code>account</code>, <code>owner</code>, <code>notes</code>, <code>status</code>.
+    Blank category → Uncategorized. Blank status → cleared.
+    Blank owner → you. Account must already exist.
+  </p>
+
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  {% if result %}
+    <div class="ok">
+      Imported {{ result.imported }}, skipped {{ result.skipped }}.
+    </div>
+    {% if result.errors %}
+      <div class="card" style="background: #fff8f1; border-color: #ead4b8;">
+        <strong>Errors:</strong>
+        <ul>
+          {% for e in result.errors %}<li>{{ e }}</li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form class="stack" method="post" action="/ui/transactions/import" enctype="multipart/form-data">
+    <label for="file">CSV file</label>
+    <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+    <div style="margin-top: 14px;">
+      <button type="submit">Import</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

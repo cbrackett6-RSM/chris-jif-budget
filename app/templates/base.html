@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Household Budget{% endblock %}</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+  <style>
+    :root {
+      --bg: #f6f6f4;
+      --fg: #1c1c1c;
+      --muted: #666;
+      --accent: #2b5d8a;
+      --good: #2a7a3b;
+      --bad:  #a83232;
+      --border: #d8d8d4;
+      --card: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      color: var(--fg);
+      background: var(--bg);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    header.app-header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+    header.app-header a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    header.app-header a:hover { text-decoration: underline; }
+    header.app-header .spacer { flex: 1; }
+    header.app-header .user { color: var(--muted); font-size: 13px; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 20px; }
+    h1 { font-size: 22px; margin: 0 0 16px; }
+    h2 { font-size: 17px; margin: 24px 0 10px; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; font-size: 14px; }
+    th { background: #ececea; font-weight: 600; }
+    .right { text-align: right; }
+    .muted { color: var(--muted); }
+    .good { color: var(--good); }
+    .bad  { color: var(--bad); }
+    form.stack label { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+    form.stack input, form.stack select, form.stack textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 14px;
+      background: #fff;
+    }
+    form.row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+    form.row > div { display: flex; flex-direction: column; }
+    form.row label { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+    button, input[type=submit] {
+      padding: 8px 14px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.secondary {
+      background: var(--card);
+      color: var(--accent);
+    }
+    .card { background: var(--card); border: 1px solid var(--border); padding: 16px; border-radius: 6px; margin-bottom: 16px; }
+    .error { color: var(--bad); background: #fbeaea; border: 1px solid #f0caca; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .ok    { color: var(--good); background: #e9f5ec; border: 1px solid #c8e3cf; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .nav-toggle { font-size: 13px; }
+  </style>
+</head>
+<body>
+  {% if user %}
+  <header class="app-header">
+    <a href="/ui/dashboard">Dashboard</a>
+    <a href="/ui/transactions">Transactions</a>
+    <a href="/ui/transactions/new">New Transaction</a>
+    <a href="/ui/transactions/import">Import CSV</a>
+    <span class="spacer"></span>
+    <span class="user">{{ user.name }}{% if user.is_admin %} (admin){% endif %}</span>
+    <form method="post" action="/ui/logout" style="margin:0;">
+      <button class="secondary" type="submit">Logout</button>
+    </form>
+  </header>
+  {% endif %}
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

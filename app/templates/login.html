@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Login — Household Budget{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 380px; margin: 60px auto;">
+  <h1>Sign in</h1>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form class="stack" method="post" action="/ui/login">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" autocomplete="current-password" required>
+    <div style="margin-top: 14px;">
+      <button type="submit">Sign in</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
