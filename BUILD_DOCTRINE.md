@@ -65,7 +65,7 @@ Rules:
 1. **Alembic is set up in Phase 2.** Initial migration captures current schema as baseline.
 2. **Every schema change ships with a migration.** No exceptions.
 3. **Migrations are tested before merge.** Verifier runs `alembic upgrade head` against a copy of the current database and confirms the app starts cleanly.
-4. **Downgrade paths must exist** for any non-trivial migration.
+4. **Downgrade paths must exist** for migrations that add/remove tables or columns, change column types, rename or move columns, or transform data. Migrations that only add indexes or constraints may skip the downgrade path if the PR description justifies skipping.
 5. **Data-touching migrations require explicit Chris approval** (covered by risk gate above).
 
 ## Build phase discipline

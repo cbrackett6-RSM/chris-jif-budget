@@ -23,7 +23,7 @@ This separates **what is** (transactions, account balances) from **what we're im
 
 ## Phase Plan
 
-### Phase 1 — Foundation ✅ DONE
+### Phase 1 — Foundation ✅ DONE (with deviations — see BUILD_DOCTRINE.md § Doctrine deviation log)
 
 - Two-user login (Chris + Jiffy)
 - Transaction entry, list, persistence
