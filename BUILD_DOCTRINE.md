@@ -1,253 +1,116 @@
-# Household Budget App — Build Doctrine
-
-Owner: Chris + Jif  
-Status: Phase 1 pre-build  
-Source of truth: this file
+# BUILD_DOCTRINE.md v0.2
 
 ## Purpose
 
-Build a simple private household budget app for Chris and Jif that tracks household transactions, supports monthly budgeting later, and shows individual/combined views without becoming a full financial platform.
+Build a combined household budget + life-planning app for Chris and Jiffy. Track real money, model future scenarios, support relocation and life-decision dreaming. Private use only.
+
+This is **not** a transaction tracker with goals bolted on. The life-planning side is the **wedge** that distinguishes this from off-the-shelf alternatives.
 
 ## Users
 
-Two users only:
+Two users only: Chris and Jiffy. Private household use. No public registration, no SaaS multi-tenancy.
 
-- Chris
-- Jif
+## Primary quality bar
 
-Private household use only. No public registration. No SaaS architecture. No third-party users.
-
-## Core Jobs
-
-The finished useful app must eventually do three things:
-
-1. Let Chris and Jif enter or import transactions and assign them to accounts/categories.
-2. Show monthly budget vs. actual spending by person and combined household.
-3. Export clean CSV data and keep recoverable backups.
-
-Phase 1 is smaller than the full useful app.
+**Insightful** is the tiebreaker. Accurate is baseline. UX is continuous improvement.
 
 ## Anti-Scope
 
-Do not build these in MVP:
-
-- No investment tracking
-- No bill pay
-- No money movement
-- No transfers between accounts
-- No external account aggregation
-- No ERA/Plaid integration
-- No AI chat/helper
-- No Social Security projection
-- No Uruguay planning
-- No side-gig automation
-- No alerts or notifications
-- No shared-expense splitting
-- No complex reconciliation
-- No public registration
-- No multi-user SaaS architecture
-- No charts until the core loop works
-- No "while we're at it" features
+See FEATURES.md § Anti-Scope. Do not implement anything listed there without rewriting this doctrine first.
 
 ## Stack
 
-Use:
-
 - Backend: Python / FastAPI
-- Frontend: HTMX / server-rendered templates
-- Database: SQLite
-- Deployment: Docker Compose
-- Storage: SQLite file mounted as Docker volume
-- Money fields: integer cents, not floating-point REAL
-- Auth: login form with two seeded users
-- Password hashing: Argon2id preferred; bcrypt acceptable if Argon2 adds friction
+- Frontend: HTMX + server-rendered Jinja2 templates (escalate to client-side JS only where keyboard nav / inline editing genuinely require it; do not introduce React/Vue/Svelte)
+- Database: SQLite (acceptable for two-user load)
+- Migrations: **Alembic**, set up in Phase 2. Past Phase 2, hand-edited schema changes are forbidden.
+- Money fields: integer cents, never floating-point
+- Deployment: Docker Compose on Hostinger VPS
+- Reverse proxy: Caddy (Phase 2)
+- Auth: form login with two seeded users; passwords from `.env` for initial seed only; rotated through UI after first run
+- Password hashing: Argon2id
+- Session storage: HttpOnly + SameSite=Lax cookies; secure flag in production
 
-Do not use Supabase.  
-Do not use browser-only storage.  
-Do not use a cloud database for MVP.
+Do not use: Supabase, browser-only persistence for user data, floating-point arithmetic in money paths.
 
-## Resolved Build Decisions
+## Build workflow
 
-### Auth Method
+- **Builder:** Claude Code (Sonnet), run locally on Chris's Mac
+- **Verifier:** Claude Code (separate session), reading actual committed repo state
+- **Approver:** Chris, at risk gates only
+- Committed repo state is the evidence layer. No `.hermes/` parallel evidence tree.
+- Builder ends sessions with: `Ready for verification.`
+- Only Verifier may say: `VERIFIED`, `FAILED`, `BLOCKED`, or `UNVERIFIED`.
+- Karpathy Block applies — see RSM doctrine.
 
-Use a simple login form with two seeded users: Chris and Jif.
+### Risk gates (require Chris approval)
 
-No shared password.  
-No public registration.  
-No anonymous access.
+- Real financial data (live account values, real history beyond test data)
+- Secrets or credentials (`.env` writes, key files, password seeds, session secrets)
+- Public deployment / DNS / domain changes
+- Database migrations that drop columns or tables, or touch existing user data
+- Merge from feature branch to `main`
+- Destructive git actions (force-push, hard reset on shared branches)
+- Paid services on behalf of the household
+- Anything touching `RSM/`, `MIH-OS/`, or `CertMapper` paths
 
-Passwords must be seeded from environment variables or a local seed script. Do not hardcode default passwords.
+If a build session hits a gate, it stops, reports, and waits for explicit Chris approval. **No "skip" or "proceed anyway" options offered.**
 
-### Person / Ownership Model
+## Migration discipline (new in v0.2)
 
-Use both:
+**Lesson learned from Phase 1→2 deploy:** Claude Code added model changes without writing migrations. Result was a runtime crash and a wipe-and-reseed recovery. Acceptable once for a personal project; **not acceptable from Phase 2 forward.**
 
-- separate user accounts for login
-- transaction ownership/person field through user_id
+Rules:
 
-Each account and transaction belongs to Chris or Jif. Combined view later aggregates both.
+1. **Alembic is set up in Phase 2.** Initial migration captures current schema as baseline.
+2. **Every schema change ships with a migration.** No exceptions.
+3. **Migrations are tested before merge.** Verifier runs `alembic upgrade head` against a copy of the current database and confirms the app starts cleanly.
+4. **Downgrade paths must exist** for migrations that add/remove tables or columns, change column types, rename or move columns, or transform data. Migrations that only add indexes or constraints may skip the downgrade path if the PR description justifies skipping.
+5. **Data-touching migrations require explicit Chris approval** (covered by risk gate above).
 
-### Backup Destination
+## Build phase discipline
 
-Phase 1 must include a backup script that creates timestamped SQLite snapshots.
+- One phase at a time. Phase N does not start Phase N+1 work without explicit Chris approval.
+- **Phase Done Tests** are mandatory before moving to the next phase. Builder writes; Verifier confirms; Chris signs off.
+- Doctrine deviations get documented in PR description with reasoning, even when approved. The deviation log lives below.
 
-Local mounted backup directory is acceptable for development/testing.
+## Secrets handling
 
-Before real public use, backups must be copied off-VPS using a simple external method such as rsync, rclone, S3-compatible storage, Backblaze, or manual download.
+- All secrets in `.env`
+- `.env` in `.gitignore` (verified by Verifier on every PR)
+- `.env.example` placeholders only, never real values
+- Touching `.env` triggers logging on the **Anthropic API Key — Rotation Checklist** Notion page per RSM standard
+- Initial seed passwords rotated through UI immediately after first successful login
 
-### Backup Frequency
+## HTTPS rule
 
-For MVP:
+- Local Phase 1 testing may run over HTTP via SSH tunnel
+- **Phase 2 introduces HTTPS via Caddy on a real domain.** All access from this point is HTTPS.
+- Caddy handles TLS termination and auto-renews Let's Encrypt certs
 
-- manual backup script
-- daily scheduled backup documented as a deployment step
-- backup before upgrades/migrations
+## Backup discipline
 
-Do not back up after every write.
+- Daily backup script runs on VPS via cron
+- Backups timestamped, kept at `/opt/projects/budget-app/data/backups/`
+- **Pre-migration backup is automatic** for any migration touching existing data
+- Off-VPS backup configured by Phase 5 latest, before scenarios/projections become depended-upon data
 
-### Audit Trail
+## Reference apps (study, don't copy)
 
-Do not build a full audit trail in Phase 1.
+- **Actual Budget** — frontend UX patterns
+- **Firefly III** — data model patterns
+- **Maybe Finance** (archived) — visual hierarchy, dashboard polish
 
-Phase 1 should include normal timestamps such as:
+None of these do the life-planning / scenario-comparison wedge. That part is original.
 
-- created_at
-- updated_at
-- created_by_user_id if easy
+## Doctrine deviation log
 
-But do not build a separate audit log table unless explicitly approved later.
+| Date | Phase | Deviation | Approved? | Notes |
+|------|-------|-----------|-----------|-------|
+| 2026-06-02 | 1 | Builder shipped Phase 1+2+most of Phase 3 in one session | Accepted in Builder report; doctrine v0.1 silently violated | Deviation log itself added in v0.2 to prevent silent drift going forward |
+| 2026-06-03 | 1→2 transition | Model changes shipped without migrations; database wiped and reseeded | Accepted because no real data lost; Alembic mandate added in v0.2 to prevent recurrence | — |
 
-Backups and audit trails are different things. Phase 1 needs backups, not a full change-history system.
+## Version history
 
-### CSV Import Format
-
-CSV import is not Phase 1.
-
-When CSV import is added later, use one canonical app-owned format, not bank-specific formats.
-
-Future canonical columns:
-
-date
-amount
-merchant_or_description
-category
-account
-owner
-notes
-status
-
-## Phase 1 — One Working Loop
-
-Goal: prove that one transaction can be entered, saved, viewed after reload, and survive container restart.
-
-Phase 1 includes only:
-
-1. SQLite schema reviewed before implementation
-2. Two seeded users: Chris and Jif
-3. Login/logout
-4. One transaction entry form
-5. One transaction list view, newest first
-6. Basic account/category/person fields sufficient to save a transaction
-7. SQLite persistence in Docker volume
-8. Simple backup script
-9. Docker Compose run instructions
-10. HTTPS/reverse-proxy assumptions documented, but public exposure is not required for the first local smoke test
-
-Phase 1 does not include:
-
-- budgets
-- reports
-- CSV import
-- CSV export
-- charts
-- ERA
-- AI
-- full audit logging
-- mobile polish
-- edit/delete unless explicitly approved
-
-## Phase 1 Done Test
-
-Phase 1 is done only when:
-
-1. Docker build succeeds.
-2. App starts with Docker Compose.
-3. Chris and Jif can log in separately.
-4. Chris can enter one transaction.
-5. Jif can see the transaction in the shared household transaction list.
-6. The transaction survives page reload.
-7. The transaction survives docker compose down && docker compose up.
-8. Backup script produces a readable SQLite backup file.
-9. No secrets are hardcoded.
-10. No external finance APIs are called.
-
-## Phase 2 — Budgeting and Views
-
-Only after Phase 1 passes:
-
-- monthly category budget setup
-- budget vs. actual view
-- individual view
-- combined household view
-- transaction edit/delete
-- basic CSV import
-
-## Phase 3 — Polish and Recovery
-
-Only after Phase 2 passes:
-
-- CSV export
-- better UI
-- mobile responsiveness
-- backup restore test
-- weird input handling
-- small usability fixes from real use
-
-## HTTPS Rule
-
-Local Phase 1 smoke testing may run over HTTP on localhost or private network only.
-
-Before any public internet exposure, configure HTTPS through Caddy/nginx or another reverse proxy.
-
-## Guardrails
-
-1. No new feature requests mid-phase.
-2. Park ideas in a later list.
-3. No external APIs in MVP.
-4. Functional before pretty.
-5. Smallest reversible change wins.
-6. Do not broaden architecture to SaaS patterns.
-7. Anything touching .env, API keys, credentials, session secrets, or passwords must be listed in the implementation report with every file/location touched.
-8. If a proposed change requires secrets, external services, or public exposure, stop and ask before implementation.
-
-## Workflow Update — June 2026
-
-- Builder role: Claude Code (Sonnet), run locally.
-- Verifier role: Claude Code (separate session), run locally.
-- Approver: Chris, at risk gates only.
-- The `.hermes/` workflow shell is retired. The committed repo state is the evidence layer.
-
-Risk gates that require Chris approval:
-
-- Real financial data (live account data, real transaction history, real balances).
-- Secrets or credentials (anything written to `.env`, key files, password seeds, session secret rotation).
-- Public deployment (any exposure beyond localhost / private network).
-- Merge to `main` from a feature branch.
-- Destructive actions (force-push, `git reset --hard` on shared branches, dropping tables, deleting backups).
-- Signing up for paid services on behalf of the household.
-- Anything touching the `RSM/`, `MIH-OS/`, or `CertMapper` paths or projects.
-
-If a builder or verifier session encounters one of these gates mid-task, it stops, reports, and waits for explicit approval before proceeding.
-
-## Post-MVP — Aggregator Integration Pattern
-
-External account aggregators (Plaid, Teller, SimpleFIN, MX, Finicity, etc.) are out of scope for MVP but the schema is prepared for them.
-
-When aggregator support is added later:
-
-- Each provider lives in its own module under `app/integrations/`, one module per provider (`app/integrations/plaid.py`, `app/integrations/teller.py`, `app/integrations/simplefin.py`, etc.).
-- Each provider module implements three functions: `connect` (link or authorize the account), `sync` (pull latest transactions), and `normalize` (map provider rows to the canonical transaction shape).
-- Imported transactions enter through the existing transaction import pipeline. There is no second write path. Aggregators just produce canonical rows and call the same code path manual CSV import uses.
-- The schema fields `accounts.external_account_id`, `accounts.external_provider`, `accounts.external_last_synced_at`, and `transactions.external_transaction_id` exist to make these integrations possible without further schema changes. They are unused in MVP.
-
-No aggregator code in MVP. Schema hooks only. Adding a provider must still pass the risk gate for external services.
+- **v0.1** (2026-05) — pre-build doctrine for transaction-tracker MVP only. Anti-scoped relocation, savings goals, projections.
+- **v0.2** (2026-06-03) — combined budget + life-planning vision. Phase plan expanded to 8 phases. Scenarios as first-class data model. Migration discipline added. Deviation log added. Insightful established as primary quality bar.
